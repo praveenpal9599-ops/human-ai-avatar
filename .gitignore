@@ -1,0 +1,41 @@
+# Node
+node_modules/
+dist/
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment
+.env
+.env.local
+
+# Logs
+logs/
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+.pytest_cache/
+
+# NestJS
+coverage/
+
+# React
+*.local
+
+# Database
+*.sqlite
+
+# Docker
+docker-data/
