@@ -1,0 +1,243 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ===============================
+// ENUMS
+// ===============================
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum ConversationStatus {
+  ACTIVE
+  ARCHIVED
+  DELETED
+}
+
+enum SenderType {
+  USER
+  AI
+  SYSTEM
+}
+
+enum VoiceProvider {
+  OPENAI
+  AZURE
+  ELEVENLABS
+}
+
+enum Theme {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+// ===============================
+// USER
+// ===============================
+
+model User {
+  id           String  @id @default(uuid())
+  email        String  @unique
+  passwordHash String
+  firstName    String
+  lastName     String?
+  profileImage String?
+
+  role   UserRole   @default(USER)
+  status String @default("ACTIVE")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  avatars       Avatar[]
+  sessions      Session[]
+  conversations Conversation[]
+  setting       Setting?
+}
+
+// ===============================
+// AVATAR
+// ===============================
+
+model Avatar {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+
+  modelUrl     String
+  thumbnailUrl String?
+
+  gender   String?
+  language String?
+
+  isDefault Boolean @default(false)
+  isPublic  Boolean @default(false)
+
+  userId  String?
+  voiceId String?
+
+  user  User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  voice Voice? @relation(fields: [voiceId], references: [id], onDelete: SetNull)
+
+  conversations Conversation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([voiceId])
+}
+
+// ===============================
+// VOICE
+// ===============================
+
+model Voice {
+  id              String        @id @default(uuid())
+  name            String
+  provider        VoiceProvider
+  providerVoiceId String?
+
+  language String
+  gender   String?
+
+  speed Float @default(1.0)
+  pitch Float @default(0.0)
+
+  isDefault Boolean @default(false)
+  isActive  Boolean @default(true)
+
+  avatars Avatar[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([provider])
+  @@index([language])
+}
+
+// ===============================
+// SESSION
+// ===============================
+
+model Session {
+  id     String @id @default(uuid())
+  userId String
+
+  refreshTokenHash String
+
+  device          String?
+  browser         String?
+  operatingSystem String?
+  ipAddress       String?
+
+  expiresAt    DateTime
+  lastActivity DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ===============================
+// CONVERSATION
+// ===============================
+
+model Conversation {
+  id       String  @id @default(uuid())
+  userId   String
+  avatarId String?
+
+  title    String?
+  language String             @default("en")
+  status   ConversationStatus @default(ACTIVE)
+
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatar Avatar? @relation(fields: [avatarId], references: [id], onDelete: SetNull)
+
+  messages Message[]
+
+  @@index([userId])
+  @@index([avatarId])
+  @@index([createdAt])
+}
+
+// ===============================
+// MESSAGE
+// ===============================
+
+model Message {
+  id             String @id @default(uuid())
+  conversationId String
+
+  sender  SenderType
+  content String
+
+  audioUrl  String?
+  emotion   String?
+  animation String?
+
+  durationMs   Int?
+  inputTokens  Int?
+  outputTokens Int?
+
+  createdAt DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([createdAt])
+}
+
+// ===============================
+// SETTING
+// ===============================
+
+model Setting {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  theme    Theme  @default(SYSTEM)
+  language String @default("en")
+
+  defaultAvatarId String?
+  defaultVoiceId  String?
+
+  autoPlayVoice        Boolean @default(true)
+  microphoneEnabled    Boolean @default(true)
+  speakerEnabled       Boolean @default(true)
+  notificationsEnabled Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([defaultAvatarId])
+  @@index([defaultVoiceId])
+}
